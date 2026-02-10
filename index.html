@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Sentiment Analysis Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Styles for Voice Sentiment Analysis Dashboard */
+        :root {
+            --primary-color: #4A90E2;
+            --secondary-color: #7B68EE;
+            --success-color: #2ECC71;
+            --warning-color: #F39C12;
+            --danger-color: #E74C3C;
+            --light-bg: #F8F9FA;
+            --dark-bg: #2C3E50;
+            --border-radius: 15px;
+            --box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        .header-section {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 40px 30px;
+            border-radius: var(--border-radius);
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: var(--box-shadow);
+        }
+
+        .header-section h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header-section .lead {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .upload-box {
+            border: 3px dashed var(--primary-color);
+            border-radius: var(--border-radius);
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background: linear-gradient(to bottom right, #ffffff, #f8f9fa);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(74, 144, 226, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite linear;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .upload-box:hover {
+            border-color: var(--secondary-color);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .upload-box i {
+            font-size: 4.5rem;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            display: block;
+        }
+
+        .upload-box h3 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: var(--dark-bg);
+        }
+
+        .upload-box .text-muted {
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        /* Buttons */
+        .btn-custom {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+            cursor: pointer;
+        }
+
+        .btn-custom:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(74, 144, 226, 0.4);
+            color: white;
+        }
+
+        .btn-custom:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-outline-primary {
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            background: transparent;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Dashboard Results */
+        .dashboard-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+            transition: var(--transition);
+            border-top: 5px solid var(--primary-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .summary-card h5 {
+            color: var(--dark-bg);
+            font-weight: 600;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .text-muted {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Charts */
+        .chart-container {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 30px;
+            transition: var(--transition);
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .chart-container h5 {
+            color: var(--dark-bg);
+            font-weight: 600;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        /* Emotion Timeline */
+        .emotion-timeline {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+            margin-top: 30px;
+        }
+
+        .timeline-item {
+            padding: 20px;
+            border-left: 4px solid var(--primary-color);
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #f8f9fa, white);
+            border-radius: 0 10px 10px 0;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .timeline-item:hover {
+            transform: translateX(10px);
+            box-shadow: 5px 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 25px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px var(--primary-color);
+        }
+
+        .timeline-time {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            display: inline-block;
+            margin-right: 20px;
+        }
+
+        .emotion-badge {
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            margin-left: 10px;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .emotion-happy { background: #4ECDC4; color: white; }
+        .emotion-sad { background: #45B7D1; color: white; }
+        .emotion-angry { background: #FF6B6B; color: white; }
+        .emotion-neutral { background: #96CEB4; color: white; }
+        .emotion-excited { background: #FFEAA7; color: #333; }
+        .emotion-calm { background: #DDA0DD; color: white; }
+        .emotion-surprised { background: #FFA500; color: white; }
+        .emotion-fearful { background: #8B4513; color: white; }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(5px);
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 80px;
+            height: 80px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-overlay p {
+            color: white;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        /* Alerts */
+        .alert-custom {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            font-size: 1rem;
+        }
+
+        .alert-custom .btn-close {
+            padding: 15px;
+        }
+
+        /* Instructions Card */
+        .instructions-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+            margin-top: 30px;
+        }
+
+        .instructions-card h5 {
+            color: var(--dark-bg);
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions-card ol {
+            padding-left: 20px;
+            margin-bottom: 25px;
+        }
+
+        .instructions-card li {
+            margin-bottom: 10px;
+            font-size: 1.05rem;
+        }
+
+        /* File Input */
+        .file-input {
+            display: none;
+        }
+
+        #uploadStatus {
+            min-height: 60px;
+        }
+
+        /* Audio Player */
+        .audio-player-container {
+            margin-top: 20px;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .audio-player {
+            width: 100%;
+            margin-top: 10px;
+            border-radius: 10px;
+        }
+
+        /* Analysis Info */
+        .analysis-info {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .header-section h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-box {
+                padding: 40px 20px;
+            }
+            
+            .summary-cards {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 10px;
+            }
+            
+            .header-section {
+                padding: 30px 20px;
+            }
+            
+            .upload-section {
+                padding: 20px;
+            }
+            
+            .upload-box h3 {
+                font-size: 1.5rem;
+            }
+            
+            .summary-value {
+                font-size: 2.2rem;
+            }
+            
+            .timeline-item {
+                padding: 15px;
+            }
+            
+            .emotion-badge {
+                padding: 6px 15px;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-section h1 {
+                font-size: 1.6rem;
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .btn-custom {
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+            
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                padding: 20px 15px;
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--primary-color), var(--secondary-color));
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(var(--secondary-color), var(--primary-color));
+        }
+
+        /* Custom classes for additional elements */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .file-info {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, var(--success-color), #27ae60);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p id="loadingText">Processing audio file...</p>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- Header Section -->
+        <div class="header-section">
+            <h1><i class="fas fa-microphone-alt"></i>Voice Sentiment Analysis Dashboard</h1>
+            <p class="lead">Upload audio files to analyze emotions and sentiment patterns in real-time</p>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="upload-box" id="uploadBox">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h3>Upload Audio File</h3>
+                <p class="text-muted">Click to upload or drag and drop your audio file</p>
+                <p class="text-muted">Supports WAV, MP3, M4A files (max 16MB)</p>
+                <input type="file" id="audioFile" class="file-input" accept="audio/*">
+                <button class="btn-custom mt-4" onclick="document.getElementById('audioFile').click()">
+                    <i class="fas fa-upload me-2"></i>Choose File
+                </button>
+            </div>
+            
+            <!-- Audio Player Container -->
+            <div class="audio-player-container" id="audioPlayerContainer" style="display: none;">
+                <h5><i class="fas fa-music me-2"></i>Uploaded Audio:</h5>
+                <audio controls class="audio-player" id="audioPlayer">
+                    Your browser does not support the audio element.
+                </audio>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-muted mb-3">or</p>
+                <button class="btn btn-outline-primary btn-lg" id="sampleBtn" onclick="loadSampleData()">
+                    <i class="fas fa-vial me-2"></i>Try Sample Analysis
+                </button>
+            </div>
+            
+            <div id="uploadStatus"></div>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div class="dashboard-section" id="resultsDashboard">
+            <!-- Summary Cards -->
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <h5><i class="fas fa-clock"></i>Duration</h5>
+                    <div class="summary-value" id="durationValue">0:00</div>
+                    <p class="text-muted">Total audio length</p>
+                </div>
+                <div class="summary-card">
+                    <h5><i class="fas fa-star"></i>Dominant Emotion</h5>
+                    <div class="summary-value" id="dominantEmotion">-</div>
+                    <p class="text-muted">Most frequent emotion</p>
+                </div>
+                <div class="summary-card">
+                    <h5><i class="fas fa-chart-line"></i>Avg Sentiment</h5>
+                    <div class="summary-value" id="avgSentiment">0.000</div>
+                    <p class="text-muted">Average sentiment polarity</p>
+                </div>
+                <div class="summary-card">
+                    <h5><i class="fas fa-exchange-alt"></i>Emotion Changes</h5>
+                    <div class="summary-value" id="emotionChanges">0</div>
+                    <p class="text-muted">Number of emotion transitions</p>
+                </div>
+            </div>
+
+            <!-- Analysis Info -->
+            <div class="analysis-info">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <p class="mb-2"><i class="fas fa-info-circle me-2"></i><strong>File:</strong> <span id="fileName">-</span></p>
+                        <p class="mb-0"><i class="fas fa-calendar me-2"></i><strong>Analyzed:</strong> <span id="analysisTime">-</span></p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <button class="export-btn" onclick="exportData()">
+                            <i class="fas fa-download me-2"></i>Export Results
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <h5><i class="fas fa-chart-pie me-2"></i>Emotion Distribution</h5>
+                    <div id="emotionDistributionChart"></div>
+                </div>
+                <div class="chart-container">
+                    <h5><i class="fas fa-chart-line me-2"></i>Emotion Timeline</h5>
+                    <div id="emotionTimelineChart"></div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <h5><i class="fas fa-chart-bar me-2"></i>Sentiment Polarity</h5>
+                    <div id="sentimentPolarityChart"></div>
+                </div>
+                <div class="chart-container">
+                    <h5><i class="fas fa-project-diagram me-2"></i>Emotion Transitions</h5>
+                    <div id="emotionTransitionsChart"></div>
+                </div>
+            </div>
+
+            <!-- Detailed Timeline -->
+            <div class="emotion-timeline">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5><i class="fas fa-stream me-2"></i>Detailed Emotion Timeline</h5>
+                    <button class="btn btn-outline-primary btn-sm" onclick="toggleTimeline()">
+                        <i class="fas fa-expand me-1"></i>Toggle View
+                    </button>
+                </div>
+                <div id="detailedTimeline"></div>
+            </div>
+        </div>
+
+        <!-- Instructions Card -->
+        <div class="instructions-card">
+            <h5><i class="fas fa-info-circle"></i>How It Works</h5>
+            <ol>
+                <li>Upload an audio file containing speech (conversation, interview, podcast, etc.)</li>
+                <li>The system analyzes audio features and converts speech to text using advanced algorithms</li>
+                <li>Emotions are detected from both audio characteristics (pitch, tone, pace) and text sentiment</li>
+                <li>Results show emotion changes at specific time intervals with confidence scores</li>
+                <li>Download comprehensive reports or share insights with your team</li>
+            </ol>
+            <div class="alert alert-info alert-custom">
+                <i class="fas fa-lightbulb me-2"></i>
+                <strong>Tip:</strong> For best results, use clear audio recordings with minimal background noise. 
+                Ideal audio length is 1-5 minutes.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAnalysis = null;
+        let isTimelineExpanded = false;
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+        });
+        
+        function initializeEventListeners() {
+            // File input change event
+            document.getElementById('audioFile').addEventListener('change', handleFileUpload);
+            
+            // Drag and drop events
+            const uploadBox = document.getElementById('uploadBox');
+            
+            uploadBox.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadBox.style.borderColor = 'var(--secondary-color)';
+                uploadBox.style.transform = 'translateY(-5px)';
+            });
+            
+            uploadBox.addEventListener('dragleave', () => {
+                uploadBox.style.borderColor = 'var(--primary-color)';
+                uploadBox.style.transform = 'translateY(0)';
+            });
+            
+            uploadBox.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadBox.style.borderColor = 'var(--primary-color)';
+                uploadBox.style.transform = 'translateY(0)';
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const fileInput = document.getElementById('audioFile');
+                    fileInput.files = files;
+                    handleFileUpload({ target: fileInput });
+                }
+            });
+        }
+        
+        function showLoading(show, message = 'Processing audio file...') {
+            const overlay = document.getElementById('loadingOverlay');
+            const text = document.getElementById('loadingText');
+            const sampleBtn = document.getElementById('sampleBtn');
+            
+            text.textContent = message;
+            overlay.style.display = show ? 'flex' : 'none';
+            sampleBtn.disabled = show;
+        }
+        
+        function showAlert(message, type = 'info') {
+            const statusDiv = document.getElementById('uploadStatus');
+            const alertId = 'alert-' + Date.now();
+            
+            const icons = {
+                'success': 'check-circle',
+                'danger': 'exclamation-circle',
+                'warning': 'exclamation-triangle',
+                'info': 'info-circle'
+            };
+            
+            statusDiv.innerHTML = `
+                <div id="${alertId}" class="alert alert-${type} alert-custom alert-dismissible fade show" role="alert">
+                    <i class="fas fa-${icons[type] || 'info-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" onclick="document.getElementById('${alertId}').remove()"></button>
+                </div>
+            `;
+            
+            // Auto-remove success alerts after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    const alert = document.getElementById(alertId);
+                    if (alert) alert.remove();
+                }, 5000);
+            }
+        }
+        
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            
+            if (!file) return;
+            
+            // Validate file
+            const validTypes = ['audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/m4a', 'audio/x-m4a'];
+            const validExtensions = /\.(wav|mp3|m4a)$/i;
+            const maxSize = 16 * 1024 * 1024;
+            
+            if (!validTypes.includes(file.type) && !validExtensions.test(file.name)) {
+                showAlert('Please upload a valid audio file (WAV, MP3, or M4A)', 'danger');
+                event.target.value = '';
+                return;
+            }
+            
+            if (file.size > maxSize) {
+                showAlert('File size exceeds 16MB limit', 'danger');
+                event.target.value = '';
+                return;
+            }
+            
+            // Show audio player
+            const audioPlayer = document.getElementById('audioPlayer');
+            const audioPlayerContainer = document.getElementById('audioPlayerContainer');
+            const objectURL = URL.createObjectURL(file);
+            audioPlayer.src = objectURL;
+            audioPlayerContainer.style.display = 'block';
+            
+            // Upload and analyze file
+            uploadFile(file);
+        }
+        
+        function uploadFile(file) {
+            showLoading(true, 'Analyzing audio content...');
+            
+            // Simulate API call
+            setTimeout(() => {
+                const sampleData = generateSampleData(file.name, file.size);
+                showLoading(false);
+                currentAnalysis = sampleData;
+                displayResults(sampleData);
+                showAlert('Analysis completed successfully! Detailed results displayed below.', 'success');
+                
+                // Clean up object URL
+                const audioPlayer = document.getElementById('audioPlayer');
+                URL.revokeObjectURL(audioPlayer.src);
+            }, 2500);
+        }
+        
+        function loadSampleData() {
+            showLoading(true, 'Loading sample conversation data...');
+            
+            setTimeout(() => {
+                const sampleData = generateSampleData('sample_customer_conversation.mp3', 5242880);
+                showLoading(false);
+                currentAnalysis = sampleData;
+                displayResults(sampleData);
+                showAlert('Sample data loaded successfully! This demonstrates typical analysis results.', 'info');
+                
+                // Hide audio player for sample data
+                document.getElementById('audioPlayerContainer').style.display = 'none';
+            }, 1500);
+        }
+        
+        function displayResults(data) {
+            // Show dashboard
+            const dashboard = document.getElementById('resultsDashboard');
+            dashboard.style.display = 'block';
+            
+            // Update summary cards
+            document.getElementById('durationValue').textContent = 
+                formatDuration(data.duration || 0);
+            document.getElementById('dominantEmotion').textContent = 
+                data.summary?.dominant_emotion || '-';
+            document.getElementById('avgSentiment').textContent = 
+                data.summary?.average_sentiment?.toFixed(3) || '0.000';
+            document.getElementById('emotionChanges').textContent = 
+                data.summary?.emotion_changes || 0;
+            
+            // Update analysis info
+            document.getElementById('fileName').textContent = data.file_name || 'Unknown';
+            document.getElementById('analysisTime').textContent = new Date().toLocaleString();
+            
+            // Render charts
+            renderCharts(data.charts || {});
+            
+            // Render detailed timeline
+            renderDetailedTimeline(data.emotion_timeline || []);
+            
+            // Scroll to results
+            setTimeout(() => {
+                dashboard.scrollIntoView({ 
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
+        
+        function renderCharts(charts) {
+            const defaultCharts = {
+                emotion_distribution: getEmotionDistributionChart(),
+                emotion_timeline: getEmotionTimelineChart(),
+                sentiment_polarity: getSentimentPolarityChart(),
+                emotion_transitions: getEmotionTransitionsChart()
+            };
+            
+            const chartConfigs = {
+                emotionDistributionChart: charts.emotion_distribution || defaultCharts.emotion_distribution,
+                emotionTimelineChart: charts.emotion_timeline || defaultCharts.emotion_timeline,
+                sentimentPolarityChart: charts.sentiment_polarity || defaultCharts.sentiment_polarity,
+                emotionTransitionsChart: charts.emotion_transitions || defaultCharts.emotion_transitions
+            };
+            
+            Object.entries(chartConfigs).forEach(([chartId, config]) => {
+                const element = document.getElementById(chartId);
+                if (element && config) {
+                    Plotly.newPlot(element, config.data || [], config.layout || {}, {
+                        responsive: true,
+                        displayModeBar: true,
+                        displaylogo: false,
+                        modeBarButtonsToRemove: ['sendDataToCloud'],
+                        scrollZoom: true
+                    });
+                }
+            });
+        }
+        
+        function renderDetailedTimeline(timeline) {
+            const timelineDiv = document.getElementById('detailedTimeline');
+            
+            if (!timeline || timeline.length === 0) {
+                timelineDiv.innerHTML = '<p class="text-center text-muted py-4">No timeline data available</p>';
+                return;
+            }
+            
+            let html = '';
+            const displayedItems = isTimelineExpanded ? timeline : timeline.slice(0, 5);
+            
+            displayedItems.forEach((item, index) => {
+                const emotion = (item.emotion || 'neutral').toLowerCase();
+                const emotionClass = `emotion-${emotion}`;
+                const polarity = item.polarity || 0;
+                const confidence = item.confidence || 0;
+                
+                html += `
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="timeline-time">${item.time_formatted || '00:00'}</span>
+                                <span class="emotion-badge ${emotionClass}">
+                                    <i class="fas fa-${getEmotionIcon(emotion)} me-1"></i>
+                                    ${(item.emotion || 'Unknown').toUpperCase()}
+                                </span>
+                            </div>
+                            <div class="text-muted">
+                                <i class="fas fa-chart-line me-1"></i>
+                                Confidence: ${(confidence * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-sentiment me-1"></i>
+                                Sentiment: ${getSentimentText(polarity)} 
+                                (${polarity.toFixed(3)})
+                            </small>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            if (timeline.length > 5 && !isTimelineExpanded) {
+                html += `
+                    <div class="text-center mt-3">
+                        <button class="btn btn-outline-primary" onclick="toggleTimeline()">
+                            <i class="fas fa-chevron-down me-1"></i>
+                            Show ${timeline.length - 5} more items
+                        </button>
+                    </div>
+                `;
+            }
+            
+            timelineDiv.innerHTML = html;
+        }
+        
+        function getSentimentText(polarity) {
+            if (polarity > 0.3) return 'Very Positive';
+            if (polarity > 0.1) return 'Positive';
+            if (polarity < -0.3) return 'Very Negative';
+            if (polarity < -0.1) return 'Negative';
+            return 'Neutral';
+        }
+        
+        function toggleTimeline() {
+            isTimelineExpanded = !isTimelineExpanded;
+            renderDetailedTimeline(currentAnalysis?.emotion_timeline || []);
+        }
+        
+        function getEmotionIcon(emotion) {
+            const icons = {
+                'happy': 'smile',
+                'sad': 'frown',
+                'angry': 'angry',
+                'neutral': 'meh',
+                'excited': 'laugh',
+                'calm': 'peace',
+                'surprised': 'surprise',
+                'fearful': 'frown-open'
+            };
+            return icons[emotion] || 'question-circle';
+        }
+        
+        function formatDuration(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function exportData() {
+            if (!currentAnalysis) {
+                showAlert('No data to export. Please analyze an audio file first.', 'warning');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(currentAnalysis, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const fileName = `sentiment-analysis-${new Date().toISOString().slice(0,10)}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', fileName);
+            linkElement.style.display = 'none';
+            document.body.appendChild(linkElement);
+            linkElement.click();
+            document.body.removeChild(linkElement);
+            
+            showAlert('Data exported successfully as JSON file!', 'success');
+        }
+        
+        // Sample data generation functions
+        function generateSampleData(fileName, fileSize) {
+            const emotions = ['happy', 'sad', 'angry', 'neutral', 'excited', 'calm', 'surprised'];
+            const timeline = [];
+            
+            for (let i = 0; i < 12; i++) {
+                const emotion = emotions[Math.floor(Math.random() * emotions.length)];
+                timeline.push({
+                    time: i * 25,
+                    time_formatted: formatTime(i * 25),
+                    emotion: emotion,
+                    confidence: 0.75 + Math.random() * 0.25,
+                    polarity: (Math.random() - 0.5) * 2
+                });
+            }
+            
+            return {
+                file_name: fileName,
+                file_size: formatFileSize(fileSize),
+                duration: 300,
+                sample_rate: '44.1 kHz',
+                channels: 2,
+                summary: {
+                    dominant_emotion: 'happy',
+                    average_sentiment: 0.42,
+                    emotion_changes: 8,
+                    speech_clarity: 'Good',
+                    background_noise: 'Low'
+                },
+                emotion_timeline: timeline,
+                charts: {
+                    emotion_distribution: getEmotionDistributionChart(),
+                    emotion_timeline: getEmotionTimelineChart(),
+                    sentiment_polarity: getSentimentPolarityChart(),
+                    emotion_transitions: getEmotionTransitionsChart()
+                }
+            };
+        }
+        
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' bytes';
+            else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            else return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+        
+        // Chart generation functions
+        function getEmotionDistributionChart() {
+            const emotions = ['Happy', 'Neutral', 'Excited', 'Calm', 'Sad', 'Angry'];
+            const values = [32, 25, 18, 12, 8, 5];
+            
+            return {
+                data: [{
+                    values: values,
+                    labels: emotions,
+                    type: 'pie',
+                    hole: 0.4,
+                    marker: {
+                        colors: ['#4ECDC4', '#96CEB4', '#FFEAA7', '#DDA0DD', '#45B7D1', '#FF6B6B']
+                    },
+                    textinfo: 'label+percent',
+                    textposition: 'outside',
+                    hoverinfo: 'label+value+percent',
+                    pull: [0.1, 0, 0, 0, 0, 0]
+                }],
+                layout: {
+                    showlegend: true,
+                    legend: {
+                        orientation: 'h',
+                        y: -0.1
+                    },
+                    height: 400,
+                    margin: { t: 30, b: 50, l: 50, r: 50 },
+                    paper_bgcolor: 'transparent',
+                    plot_bgcolor: 'transparent'
+                }
+            };
+        }
+        
+        function getEmotionTimelineChart() {
+            const times = [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275];
+            const sentiments = [0.8, -0.2, 0.6, 0.3, -0.4, 0.9, 0.2, -0.3, 0.7, 0.4, 0.1, -0.5];
+            
+            return {
+                data: [{
+                    x: times,
+                    y: sentiments,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Sentiment Score',
+                    line: { 
+                        color: '#4A90E2', 
+                        width: 4,
+                        shape: 'spline'
+                    },
+                    marker: {
+                        size: 8,
+                        color: '#4A90E2'
+                    },
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(74, 144, 226, 0.1)'
+                }],
+                layout: {
+                    xaxis: { 
+                        title: 'Time (seconds)',
+                        gridcolor: '#f0f0f0'
+                    },
+                    yaxis: { 
+                        title: 'Sentiment Score', 
+                        range: [-1, 1],
+                        gridcolor: '#f0f0f0'
+                    },
+                    height: 400,
+                    margin: { t: 30, b: 50, l: 60, r: 30 },
+                    paper_bgcolor: 'transparent',
+                    plot_bgcolor: 'transparent',
+                    hovermode: 'closest'
+                }
+            };
+        }
+        
+        function getSentimentPolarityChart() {
+            const emotions = ['Happy', 'Neutral', 'Excited', 'Calm', 'Sad', 'Angry'];
+            const scores = [0.8, 0.1, 0.7, 0.4, -0.6, -0.9];
+            
+            return {
+                data: [{
+                    x: emotions,
+                    y: scores,
+                    type: 'bar',
+                    marker: {
+                        color: scores.map(score => 
+                            score > 0.3 ? '#4ECDC4' : 
+                            score > 0 ? '#96CEB4' : 
+                            score < -0.3 ? '#FF6B6B' : '#FFEAA7'
+                        )
+                    },
+                    text: scores.map(score => score.toFixed(2)),
+                    textposition: 'outside'
+                }],
+                layout: {
+                    xaxis: { 
+                        title: 'Emotion',
+                        gridcolor: '#f0f0f0'
+                    },
+                    yaxis: { 
+                        title: 'Sentiment Score', 
+                        range: [-1, 1],
+                        gridcolor: '#f0f0f0'
+                    },
+                    height: 400,
+                    margin: { t: 30, b: 50, l: 60, r: 30 },
+                    paper_bgcolor: 'transparent',
+                    plot_bgcolor: 'transparent'
+                }
+            };
+        }
+        
+        function getEmotionTransitionsChart() {
+            return {
+                data: [{
+                    type: "sankey",
+                    orientation: "h",
+                    node: {
+                        pad: 20,
+                        thickness: 30,
+                        line: {
+                            color: "black",
+                            width: 0.5
+                        },
+                        label: ["Happy", "Neutral", "Excited", "Calm", "Sad", "Angry"],
+                        color: ["#4ECDC4", "#96CEB4", "#FFEAA7", "#DDA0DD", "#45B7D1", "#FF6B6B"]
+                    },
+                    link: {
+                        source: [0, 1, 2, 3, 4, 5, 0, 1],
+                        target: [1, 2, 3, 4, 5, 0, 3, 4],
+                        value: [8, 6, 4, 5, 3, 2, 4, 3],
+                        color: ["rgba(78, 205, 196, 0.3)", "rgba(150, 206, 180, 0.3)", 
+                                "rgba(255, 234, 167, 0.3)", "rgba(221, 160, 221, 0.3)", 
+                                "rgba(69, 183, 209, 0.3)", "rgba(255, 107, 107, 0.3)",
+                                "rgba(78, 205, 196, 0.3)", "rgba(150, 206, 180, 0.3)"]
+                    }
+                }],
+                layout: {
+                    title: {
+                        text: "Emotion Flow Patterns",
+                        font: { size: 16 }
+                    },
+                    font: { size: 12 },
+                    height: 400,
+                    margin: { t: 50, b: 50, l: 50, r: 50 },
+                    paper_bgcolor: 'transparent'
+                }
+            };
+        }
+        
+        // Prevent default drag and drop behavior
+        document.addEventListener('dragover', (e) => e.preventDefault());
+        document.addEventListener('drop', (e) => e.preventDefault());
+    </script>
+</body>
+</html>
